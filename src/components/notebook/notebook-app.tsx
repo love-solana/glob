@@ -26,6 +26,7 @@ import type { NoteDTO, NoteKind, ProjectDetail } from "@/lib/types"
 import { ImportDialog } from "@/components/notebook/import-dialog"
 import { NoteReader } from "@/components/notebook/note-reader"
 import { nodeTypes, type NoteFlowNode, type NoteNodeData } from "@/components/notebook/note-node"
+import { InstallButton } from "@/components/pwa"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import "@xyflow/react/dist/style.css"
@@ -348,6 +349,7 @@ function NotebookScreen({ project }: { project: ProjectDetail }) {
             className="h-8 w-44 rounded-lg border border-white/10 bg-white/5 pr-3 pl-8 text-sm outline-none focus:border-[#e08a4f]/70"
           />
         </label>
+        <InstallButton compact />
         <Button variant="outline" size="sm" onClick={() => setImporting(true)}>
           <Download className="size-3.5" />
           Import

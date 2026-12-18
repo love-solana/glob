@@ -312,3 +312,9 @@ body {
 .note-body input[type="checkbox"] {
   accent-color: #e08a4f;
 }
+
+@media (display-mode: window-controls-overlay) {
+  body {
+    padding-top: env(titlebar-area-height, 0px);
+  }
+}

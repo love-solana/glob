@@ -1,6 +1,7 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Fraunces, Geist, Geist_Mono, Vazirmatn } from "next/font/google"
 import { Toaster } from "sonner"
+import { ServiceWorker } from "@/components/pwa"
 import "./globals.css"
 
 const geistSans = Geist({
@@ -24,8 +25,22 @@ const vazirmatn = Vazirmatn({
 })
 
 export const metadata: Metadata = {
+  applicationName: "Glob",
   title: "Glob",
   description: "An engineering notebook. Projects, circles, and the notes inside them.",
+  appleWebApp: {
+    capable: true,
+    title: "Glob",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: { telephone: false },
+}
+
+export const viewport: Viewport = {
+  themeColor: "#101114",
+  colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -35,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} ${vazirmatn.variable} dark h-full antialiased`}
     >
       <body className="min-h-full bg-background text-foreground">
+        <ServiceWorker />
         {children}
         <Toaster
           theme="dark"

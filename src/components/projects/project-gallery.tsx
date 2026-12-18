@@ -10,6 +10,7 @@ import { formatWhen, PALETTE } from "@/lib/palette"
 import type { ProjectCard } from "@/lib/types"
 import { Mark } from "@/components/mark"
 import { Swatches } from "@/components/swatches"
+import { InstallButton } from "@/components/pwa"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -34,10 +35,13 @@ export function ProjectGallery({ projects }: { projects: ProjectCard[] }) {
             Projects are fields of circles. Open one to read the note inside — prose, a diagram, or a drawing.
           </p>
         </div>
-        <Button onClick={() => setCreating(true)}>
-          <Plus className="size-4" />
-          New project
-        </Button>
+        <div className="flex items-center gap-2">
+          <InstallButton />
+          <Button onClick={() => setCreating(true)}>
+            <Plus className="size-4" />
+            New project
+          </Button>
+        </div>
       </div>
 
       <div className="mt-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
