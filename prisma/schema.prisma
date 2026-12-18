@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  summary   String   @default("")
+  accent    String   @default("#e08a4f")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  notes     Note[]
+  links     Link[]
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title     String
+  content   String   @default("")
+  kind      String   @default("markdown")
+  x         Float    @default(0)
+  y         Float    @default(0)
+  color     String   @default("#e08a4f")
+  sourceUrl String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  outgoing  Link[]   @relation("LinkSource")
+  incoming  Link[]   @relation("LinkTarget")
+}
+
+model Link {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceId  String
+  targetId  String
+  source    Note    @relation("LinkSource", fields: [sourceId], references: [id], onDelete: Cascade)
+  target    Note    @relation("LinkTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, targetId])
+}

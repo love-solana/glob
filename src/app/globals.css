@@ -1,26 +1,314 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-muted: var(--paper-muted);
+  --font-sans: var(--font-geist-sans), var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-fraunces), var(--font-vazirmatn), Georgia, serif;
+  --radius-sm: 0.4rem;
+  --radius-md: 0.6rem;
+  --radius-lg: 0.85rem;
+  --radius-xl: 1.15rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: dark;
+  --background: #101114;
+  --foreground: #f4efe6;
+  --card: #181b22;
+  --card-foreground: #f4efe6;
+  --popover: #1c1f27;
+  --popover-foreground: #f4efe6;
+  --primary: #e08a4f;
+  --primary-foreground: #2a1408;
+  --secondary: #262a33;
+  --secondary-foreground: #f4efe6;
+  --muted: #22262f;
+  --muted-foreground: #a39c92;
+  --accent: #2a241c;
+  --accent-foreground: #f4efe6;
+  --destructive: #e15d4a;
+  --border: rgba(244, 239, 230, 0.12);
+  --input: rgba(244, 239, 230, 0.16);
+  --ring: #e08a4f;
+  --paper: #f6f1e7;
+  --paper-ink: #1e1a16;
+  --paper-muted: #6f675e;
+  --radius: 0.85rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: rgba(224, 138, 79, 0.35);
+  color: #fffaf3;
+}
+
+.field {
+  background:
+    radial-gradient(ellipse 70% 46% at 0% -10%, rgba(224, 138, 79, 0.16), transparent 52%),
+    radial-gradient(ellipse 42% 36% at 100% 0%, rgba(61, 139, 139, 0.1), transparent 48%),
+    #101114;
+}
+
+.react-flow {
+  color-scheme: dark;
+  --xy-background-color: transparent;
+  background: transparent;
+}
+
+.react-flow__node-note {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
+.react-flow__node-note.selected,
+.react-flow__node-note:focus,
+.react-flow__node-note:focus-visible {
+  box-shadow: none !important;
+  outline: none;
+}
+
+.react-flow__controls {
+  overflow: hidden;
+  border: 1px solid rgba(244, 239, 230, 0.12) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+.react-flow__controls-button {
+  background: #181b22 !important;
+  border-bottom-color: rgba(244, 239, 230, 0.08) !important;
+  fill: #f4efe6 !important;
+  width: 28px !important;
+  height: 28px !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #262a33 !important;
+}
+
+.react-flow__minimap {
+  overflow: hidden;
+  background: #14161c !important;
+  border: 1px solid rgba(244, 239, 230, 0.12) !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+
+.react-flow__attribution {
+  background: transparent !important;
+  opacity: 0.4;
+}
+
+.react-flow__edge-path {
+  stroke-linecap: round;
+}
+
+@media (max-width: 720px) {
+  .react-flow__minimap {
+    display: none;
+  }
+}
+
+.note-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+
+.note-panel-grip {
+  display: none;
+}
+
+@media (min-width: 880px) {
+  .note-panel {
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    height: 100%;
+    width: var(--panel-width, 560px);
+    flex-shrink: 0;
+  }
+
+  .note-panel-grip {
+    display: flex;
+  }
+}
+
+.paper-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(30, 26, 22, 0.28) transparent;
+}
+
+.note-body {
+  color: var(--paper-ink);
+  font-size: 15.5px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.note-body > :first-child {
+  margin-top: 0;
+}
+
+.note-body h1,
+.note-body h2,
+.note-body h3 {
+  font-family: var(--font-serif);
+  font-weight: 520;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.note-body h1 {
+  margin: 0 0 0.8rem;
+  font-size: 1.85rem;
+}
+
+.note-body h2 {
+  margin: 1.6rem 0 0.55rem;
+  font-size: 1.28rem;
+}
+
+.note-body h3 {
+  margin: 1.3rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.note-body p,
+.note-body ul,
+.note-body ol,
+.note-body blockquote,
+.note-body pre,
+.note-body table {
+  margin: 0.75rem 0;
+}
+
+.note-body ul,
+.note-body ol {
+  padding-inline-start: 1.2rem;
+}
+
+.note-body li + li {
+  margin-top: 0.28rem;
+}
+
+.note-body a {
+  color: #9a4e22;
+  text-underline-offset: 3px;
+}
+
+.note-body blockquote {
+  margin-inline: 0;
+  border-inline-start: 2px solid #e08a4f;
+  padding-inline-start: 0.9rem;
+  color: #4d463e;
+}
+
+.note-body hr {
+  border: 0;
+  border-top: 1px solid rgba(30, 26, 22, 0.12);
+  margin: 1.4rem 0;
+}
+
+.note-body code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.note-body :not(pre) > code {
+  border-radius: 6px;
+  background: rgba(30, 26, 22, 0.06);
+  padding: 0.08em 0.35em;
+}
+
+.note-body pre {
+  overflow-x: auto;
+  border-radius: 14px;
+  background: #1e1a16;
+  color: #f6f1e7;
+  padding: 0.9rem 1rem;
+}
+
+.note-body pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.note-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+
+.note-body th,
+.note-body td {
+  border-bottom: 1px solid rgba(30, 26, 22, 0.12);
+  padding: 0.4rem 0.5rem;
+  text-align: start;
+}
+
+.note-body th {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+}
+
+.note-body img {
+  max-width: 100%;
+  border-radius: 12px;
+}
+
+.note-body .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.2rem;
+}
+
+.note-body input[type="checkbox"] {
+  accent-color: #e08a4f;
 }
