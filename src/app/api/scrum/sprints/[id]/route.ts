@@ -53,7 +53,7 @@ export async function PATCH(
     const sprint = await prisma.$transaction(async (tx) => {
       if (data.isActive) {
         await tx.sprint.updateMany({
-          where: { id: { not: id } },
+          where: { id: { not: id }, productId: existing.productId },
           data: { isActive: false },
         })
       }

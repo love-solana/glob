@@ -15,7 +15,7 @@ function pick<T>(items: T[]) {
 async function main() {
   const product = await prisma.product.findUnique({ where: { id: PRODUCT_ID } })
   if (!product) throw new Error("CFD Solver product not found")
-  const sprint = await prisma.sprint.findFirst({ where: { isActive: true } })
+  const sprint = await prisma.sprint.findFirst({ where: { isActive: true, productId: PRODUCT_ID } })
   if (!sprint) throw new Error("No active sprint")
 
   await prisma.epic.deleteMany({

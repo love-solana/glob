@@ -59,7 +59,10 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params
-    const existing = await prisma.task.findUnique({ where: { id } })
+    const existing = await prisma.task.findUnique({
+      where: { id },
+      include: { feature: { select: { epic: { select: { productId: true } } } } },
+    })
     if (!existing) return jsonError("Task not found", 404)
 
     const body = await readJson(request)
@@ -116,6 +119,9 @@ export async function PATCH(
       } else if (typeof body.sprintId === "string") {
         const sprint = await prisma.sprint.findUnique({ where: { id: body.sprintId } })
         if (!sprint) return jsonError("Sprint not found", 404)
+        if (sprint.productId !== existing.feature.epic.productId) {
+          return jsonError("Sprint belongs to another product", 400)
+        }
         data.sprintId = sprint.id
       } else {
         return jsonError("sprintId must be a sprint id or null")

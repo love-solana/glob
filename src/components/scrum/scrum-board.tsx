@@ -1298,10 +1298,12 @@ function CreateDialog({
           body: JSON.stringify({ featureId: creating.parentId, title }),
         })
       } else {
+        if (!product) return
         response = await fetch("/api/scrum/sprints", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            productId: product.id,
             name: title,
             goal,
             startDate,

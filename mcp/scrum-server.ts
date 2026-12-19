@@ -343,11 +343,14 @@ server.registerTool(
   {
     description:
       "Fetch the next TODO or IN_PROGRESS task in the active Sprint, including parent lineage and docPaths for the task, feature, epic, and product specs.",
-    inputSchema: {},
+    inputSchema: {
+      productId: z.string().optional().describe("Optional product id. Pass this when more than one product has an active sprint."),
+    },
   },
-  async () => {
+  async ({ productId }) => {
     try {
-      return ok(await api("/api/scrum/sprints/active/next-task"))
+      const query = productId ? `?productId=${encodeURIComponent(productId)}` : ""
+      return ok(await api(`/api/scrum/sprints/active/next-task${query}`))
     } catch (error) {
       return fail(error)
     }
@@ -400,8 +403,9 @@ server.registerTool(
 server.registerTool(
   "create_sprint",
   {
-    description: "Create a Sprint. Optionally mark it active; activating one sprint deactivates the others.",
+    description: "Create a Sprint for one product. Optionally mark it active; activating one sprint deactivates the other sprints in that product.",
     inputSchema: {
+      productId: z.string().describe("Product id that owns this sprint"),
       name: z.string().describe("Sprint name"),
       goal: z.string().optional().describe("Sprint goal"),
       startDate: z.string().describe("Start date, ISO or YYYY-MM-DD"),
@@ -409,12 +413,12 @@ server.registerTool(
       isActive: z.boolean().optional().describe("Whether this sprint should become the active sprint"),
     },
   },
-  async ({ name, goal, startDate, endDate, isActive }) => {
+  async ({ productId, name, goal, startDate, endDate, isActive }) => {
     try {
       return ok(
         await api("/api/scrum/sprints", {
           method: "POST",
-          body: JSON.stringify({ name, goal, startDate, endDate, isActive }),
+          body: JSON.stringify({ productId, name, goal, startDate, endDate, isActive }),
         }),
       )
     } catch (error) {

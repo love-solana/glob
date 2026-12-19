@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma"
 import { jsonError, sprintDTO, taskDTO } from "@/lib/scrum"
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const productId = new URL(request.url).searchParams.get("productId")
     const sprint = await prisma.sprint.findFirst({
-      where: { isActive: true },
+      where: { isActive: true, ...(productId ? { productId } : {}) },
       orderBy: { updatedAt: "desc" },
     })
     if (!sprint) {

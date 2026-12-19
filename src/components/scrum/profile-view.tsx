@@ -1,9 +1,22 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { ActivityHeatmap } from "@/components/scrum/activity-heatmap"
-import { formatDuration, type ActivityDayDTO, type ProfileStatsDTO } from "@/lib/scrum"
+import { ChartTooltip, formatChartDate } from "@/components/scrum/chart-tooltip"
+import {
+  formatDuration,
+  type ActivityDayDTO,
+  type ActorCompletionDTO,
+  type ProfileStatsDTO,
+} from "@/lib/scrum"
+
+const ACTOR_COLORS = ["#e08a4f", "#6aa8c9", "#6fbf8a", "#c9a36a", "#b48ad4", "#d47a8a", "#7aa0d4"]
+
+function actorColor(actor: ActorCompletionDTO, index: number) {
+  if (actor.actorType === "human" || actor.name === "Human") return "#a39c92"
+  return ACTOR_COLORS[index % ACTOR_COLORS.length]
+}
 
 export function ProfileView({ productId }: { productId: string }) {
   const [days, setDays] = useState<ActivityDayDTO[]>([])
@@ -34,6 +47,16 @@ export function ProfileView({ productId }: { productId: string }) {
     }
   }, [productId])
 
+  const actors = profile?.actorCompletions ?? []
+  const colors = useMemo(() => {
+    const map = new Map<string, string>()
+    let agentIndex = 0
+    for (const actor of actors) {
+      map.set(actor.name, actorColor(actor, actor.actorType === "agent" ? agentIndex++ : 0))
+    }
+    return map
+  }, [actors])
+
   return (
     <div className="quiet-scroll h-full overflow-auto px-4 py-6 sm:px-8">
       <div className="mx-auto max-w-5xl">
@@ -60,7 +83,7 @@ export function ProfileView({ productId }: { productId: string }) {
           <p className="mt-1 text-sm text-muted-foreground">
             Logged {profile ? formatDuration(profile.loggedMinutes) : "—"}
           </p>
-          <AreaChart days={days} value={(day) => day.completed + day.loggedMinutes / 60} />
+          <AreaChart days={days} />
         </section>
 
         <section className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-5">
@@ -80,6 +103,22 @@ export function ProfileView({ productId }: { productId: string }) {
           </div>
           <ActorBars days={days} />
         </section>
+
+        <section className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+          <p className="text-[11px] tracking-[0.16em] text-muted-foreground uppercase">By name</p>
+          <p className="mt-1 font-serif text-3xl tracking-tight">
+            {profile ? `${actors.length} ${actors.length === 1 ? "actor" : "actors"}` : "—"}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            {actors.map((actor) => (
+              <span key={actor.name} className="inline-flex items-center gap-1.5">
+                <span className="size-2 rounded-full" style={{ background: colors.get(actor.name) }} />
+                {actor.name} {actor.completed}
+              </span>
+            ))}
+          </div>
+          <NamedActorBars days={days} actors={actors} colors={colors} />
+        </section>
       </div>
     </div>
   )
@@ -94,32 +133,68 @@ function Stat({ label, value }: { label: string; value: number | string }) {
   )
 }
 
-function AreaChart({ days, value }: { days: ActivityDayDTO[]; value: (day: ActivityDayDTO) => number }) {
+function AreaChart({ days }: { days: ActivityDayDTO[] }) {
+  const [hover, setHover] = useState<{ day: ActivityDayDTO; x: number; y: number } | null>(null)
   const width = 720
   const height = 180
-  const values = days.map(value)
+  const values = days.map((day) => day.completed + day.loggedMinutes / 60)
   const max = Math.max(1, ...values)
   const points = values.map((amount, index) => {
     const x = values.length <= 1 ? 0 : (index / (values.length - 1)) * width
     const y = height - (amount / max) * (height - 16) - 8
-    return `${x},${y}`
+    return { x, y }
   })
-  const line = points.join(" ")
-  const area = `0,${height} ${line} ${width},${height}`
+  const line = points.map((point) => `${point.x},${point.y}`).join(" ")
+  const area = points.length ? `0,${height} ${line} ${width},${height}` : ""
   const start = days[0]?.date
-  const end = days.at(-1)?.date
+  const hoverPoint = hover ? points[days.findIndex((day) => day.date === hover.day.date)] : null
 
   return (
-    <div className="mt-5">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full" role="img" aria-label="Daily completed work">
+    <div className="relative mt-5" onMouseLeave={() => setHover(null)}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        className="h-44 w-full"
+        role="img"
+        aria-label="Daily completed work"
+        onMouseMove={(event) => {
+          if (!days.length) return
+          const box = event.currentTarget.getBoundingClientRect()
+          const ratio = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width))
+          const index = Math.round(ratio * (days.length - 1))
+          const day = days[index]
+          const point = points[index]
+          if (!day || !point) return
+          const snapped = days.length <= 1 ? 0 : index / (days.length - 1)
+          setHover({
+            day,
+            x: box.left + snapped * box.width,
+            y: box.top + (point.y / height) * box.height,
+          })
+        }}
+      >
         <polygon points={area} fill="rgba(224, 138, 79, 0.22)" />
         <polyline points={line} fill="none" stroke="#e08a4f" strokeWidth="2" />
+        {hoverPoint ? (
+          <>
+            <line x1={hoverPoint.x} x2={hoverPoint.x} y1="0" y2={height} stroke="rgba(244, 239, 230, 0.18)" />
+            <circle cx={hoverPoint.x} cy={hoverPoint.y} r="4" fill="#e08a4f" />
+          </>
+        ) : null}
       </svg>
       <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-        <span>{start ?? ""}</span>
+        <span>{start ? formatChartDate(start) : ""}</span>
         <span>Today</span>
       </div>
-      <span className="sr-only">{end}</span>
+      {hover ? (
+        <ChartTooltip
+          x={hover.x}
+          y={hover.y}
+          headline={`${hover.day.completed} tasks`}
+          rows={hover.day.loggedMinutes ? [{ label: "Logged", value: formatDuration(hover.day.loggedMinutes) }] : undefined}
+          date={formatChartDate(hover.day.date)}
+        />
+      ) : null}
     </div>
   )
 }
@@ -127,9 +202,10 @@ function AreaChart({ days, value }: { days: ActivityDayDTO[]; value: (day: Activ
 function ActorBars({ days }: { days: ActivityDayDTO[] }) {
   const recent = days.slice(-28)
   const max = Math.max(1, ...recent.map((day) => day.humanCompleted + day.agentCompleted))
+  const [hover, setHover] = useState<{ day: ActivityDayDTO; x: number; y: number } | null>(null)
 
   return (
-    <div className="mt-5">
+    <div className="relative mt-5" onMouseLeave={() => setHover(null)}>
       <div className="flex h-44 items-end gap-1">
         {recent.map((day) => {
           const total = day.humanCompleted + day.agentCompleted
@@ -138,9 +214,16 @@ function ActorBars({ days }: { days: ActivityDayDTO[] }) {
           return (
             <div
               key={day.date}
-              title={`${day.date}: human ${day.humanCompleted} · agent ${day.agentCompleted}`}
               className="flex min-w-0 flex-1 flex-col justify-end overflow-hidden rounded-sm"
               style={{ height: `${height}%`, background: "rgba(244, 239, 230, 0.06)" }}
+              onMouseEnter={(event) => {
+                const bar = event.currentTarget.getBoundingClientRect()
+                setHover({
+                  day,
+                  x: bar.left + bar.width / 2,
+                  y: bar.top,
+                })
+              }}
             >
               {day.agentCompleted ? <div className="w-full bg-[#e08a4f]" style={{ height: `${100 - humanShare}%` }} /> : null}
               {day.humanCompleted ? <div className="w-full bg-[#a39c92]" style={{ height: `${humanShare}%` }} /> : null}
@@ -149,9 +232,94 @@ function ActorBars({ days }: { days: ActivityDayDTO[] }) {
         })}
       </div>
       <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-        <span>{recent[0]?.date ?? ""}</span>
+        <span>{recent[0]?.date ? formatChartDate(recent[0].date) : ""}</span>
         <span>Today</span>
       </div>
+      {hover ? (
+        <ChartTooltip
+          x={hover.x}
+          y={hover.y}
+          rows={[
+            { label: "Human", value: String(hover.day.humanCompleted), color: "#a39c92" },
+            { label: "Agent", value: String(hover.day.agentCompleted), color: "#e08a4f" },
+          ]}
+          date={formatChartDate(hover.day.date)}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function NamedActorBars({
+  days,
+  actors,
+  colors,
+}: {
+  days: ActivityDayDTO[]
+  actors: ActorCompletionDTO[]
+  colors: Map<string, string>
+}) {
+  const recent = days.slice(-28)
+  const max = Math.max(
+    1,
+    ...recent.map((day) => actors.reduce((sum, actor) => sum + (day.completionsByActor?.[actor.name] ?? 0), 0)),
+  )
+  const [hover, setHover] = useState<{ day: ActivityDayDTO; x: number; y: number } | null>(null)
+
+  return (
+    <div className="relative mt-5" onMouseLeave={() => setHover(null)}>
+      <div className="flex h-44 items-end gap-1">
+        {recent.map((day) => {
+          const counts = actors.map((actor) => ({
+            actor,
+            count: day.completionsByActor?.[actor.name] ?? 0,
+            color: colors.get(actor.name) ?? "#e08a4f",
+          }))
+          const total = counts.reduce((sum, item) => sum + item.count, 0)
+          const height = total ? Math.max(8, (total / max) * 100) : 2
+          return (
+            <div
+              key={day.date}
+              className="flex min-w-0 flex-1 flex-col justify-end overflow-hidden rounded-sm"
+              style={{ height: `${height}%`, background: "rgba(244, 239, 230, 0.06)" }}
+              onMouseEnter={(event) => {
+                const bar = event.currentTarget.getBoundingClientRect()
+                setHover({
+                  day,
+                  x: bar.left + bar.width / 2,
+                  y: bar.top,
+                })
+              }}
+            >
+              {counts
+                .filter((item) => item.count > 0)
+                .map((item) => (
+                  <div
+                    key={item.actor.name}
+                    className="w-full"
+                    style={{ height: `${(item.count / total) * 100}%`, background: item.color }}
+                  />
+                ))}
+            </div>
+          )
+        })}
+      </div>
+      <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+        <span>{recent[0]?.date ? formatChartDate(recent[0].date) : ""}</span>
+        <span>Today</span>
+      </div>
+      {hover ? (
+        <ChartTooltip
+          x={hover.x}
+          y={hover.y}
+          rows={actors.map((actor) => ({
+            label: actor.name,
+            value: String(hover.day.completionsByActor?.[actor.name] ?? 0),
+            color: colors.get(actor.name),
+          }))}
+          date={formatChartDate(hover.day.date)}
+        />
+      ) : null}
     </div>
   )
 }

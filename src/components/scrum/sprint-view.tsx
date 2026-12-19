@@ -45,7 +45,7 @@ export function SprintView({ productId }: { productId: string }) {
   }
 
   async function loadSprints() {
-    const response = await fetch("/api/scrum/sprints")
+    const response = await fetch(`/api/scrum/sprints?productId=${productId}`)
     const payload = (await response.json()) as { sprints?: SprintDTO[]; error?: string }
     if (!response.ok) throw new Error(payload.error ?? "Could not load sprints")
     const next = payload.sprints ?? []
@@ -57,7 +57,7 @@ export function SprintView({ productId }: { productId: string }) {
 
   useEffect(() => {
     let cancelled = false
-    void fetch("/api/scrum/sprints")
+    void fetch(`/api/scrum/sprints?productId=${productId}`)
       .then(async (response) => {
         const payload = (await response.json()) as { sprints?: SprintDTO[]; error?: string }
         if (!response.ok) throw new Error(payload.error ?? "Could not load sprints")
@@ -67,7 +67,10 @@ export function SprintView({ productId }: { productId: string }) {
         if (cancelled) return
         setSprints(next)
         const active = next.find((item) => item.isActive)
-        if (!active) return
+        if (!active) {
+          setColumns({})
+          return
+        }
         const search = new URLSearchParams({ limit: "20" })
         if (query.trim()) search.set("q", query.trim())
         const boardResponse = await fetch(`/api/scrum/sprints/${active.id}/board?${search.toString()}`)
@@ -81,7 +84,7 @@ export function SprintView({ productId }: { productId: string }) {
     return () => {
       cancelled = true
     }
-  }, [query])
+  }, [productId, query])
 
   async function moveTask(taskId: string, status: (typeof TASK_STATUSES)[number]) {
     const response = await fetch(`/api/scrum/tasks/${taskId}`, {

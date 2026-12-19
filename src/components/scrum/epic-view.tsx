@@ -53,18 +53,15 @@ export function EpicView({ epicId }: { epicId: string }) {
 
   useEffect(() => {
     let cancelled = false
-    void Promise.all([
-      fetch(`/api/scrum/epics/${epicId}?limit=40`).then(async (response) => {
+    void fetch(`/api/scrum/epics/${epicId}?limit=40`)
+      .then(async (response) => {
         const payload = (await response.json()) as EpicPayload & { error?: string }
         if (!response.ok) throw new Error(payload.error ?? "Could not load epic")
-        return payload
-      }),
-      fetch("/api/scrum/sprints").then(async (response) => {
-        const payload = (await response.json()) as { sprints?: SprintDTO[] }
-        return payload.sprints ?? []
-      }),
-    ])
-      .then(([payload, nextSprints]) => {
+        const sprintResponse = await fetch(`/api/scrum/sprints?productId=${encodeURIComponent(payload.epic.productId)}`)
+        const sprintPayload = (await sprintResponse.json()) as { sprints?: SprintDTO[] }
+        return { payload, nextSprints: sprintPayload.sprints ?? [] }
+      })
+      .then(({ payload, nextSprints }) => {
         if (cancelled) return
         setData(payload)
         setFeatures(payload.features)

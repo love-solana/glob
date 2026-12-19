@@ -1,5 +1,7 @@
 "use client"
 
+import { useState } from "react"
+import { ChartTooltip, formatChartDate } from "@/components/scrum/chart-tooltip"
 import type { ActivityDayDTO } from "@/lib/scrum"
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -14,6 +16,7 @@ function intensity(total: number, max: number) {
 }
 
 export function ActivityHeatmap({ days }: { days: ActivityDayDTO[] }) {
+  const [hover, setHover] = useState<{ day: ActivityDayDTO; x: number; y: number } | null>(null)
   const max = days.reduce((highest, day) => Math.max(highest, day.total), 0)
   const first = days[0] ? new Date(`${days[0].date}T00:00:00`) : new Date()
   const lead = first.getDay()
@@ -32,7 +35,7 @@ export function ActivityHeatmap({ days }: { days: ActivityDayDTO[] }) {
   })
 
   return (
-    <div className="quiet-scroll overflow-x-auto">
+    <div className="quiet-scroll relative overflow-x-auto" onMouseLeave={() => setHover(null)}>
       <div className="inline-flex min-w-full flex-col gap-2">
         <div className="relative h-4 pl-6">
           {monthLabels.map((label, index) =>
@@ -66,10 +69,17 @@ export function ActivityHeatmap({ days }: { days: ActivityDayDTO[] }) {
                   return (
                     <span
                       key={day.date}
-                      title={`${day.date}: ${day.completed} done · ${day.loggedMinutes}m · human ${day.human} · agent ${day.agent}`}
                       className="size-2.5 rounded-full"
                       style={{
                         background: day.total ? `rgba(224, 138, 79, ${alpha})` : "rgba(244, 239, 230, 0.08)",
+                      }}
+                      onMouseEnter={(event) => {
+                        const cell = event.currentTarget.getBoundingClientRect()
+                        setHover({
+                          day,
+                          x: cell.left + cell.width / 2,
+                          y: cell.top,
+                        })
                       }}
                     />
                   )
@@ -79,6 +89,19 @@ export function ActivityHeatmap({ days }: { days: ActivityDayDTO[] }) {
           </div>
         </div>
       </div>
+      {hover ? (
+        <ChartTooltip
+          x={hover.x}
+          y={hover.y}
+          headline={`${hover.day.completed} done`}
+          rows={[
+            { label: "Logged", value: `${hover.day.loggedMinutes}m` },
+            { label: "Human", value: String(hover.day.human), color: "#a39c92" },
+            { label: "Agent", value: String(hover.day.agent), color: "#e08a4f" },
+          ]}
+          date={formatChartDate(hover.day.date)}
+        />
+      ) : null}
     </div>
   )
 }

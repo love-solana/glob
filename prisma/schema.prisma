@@ -65,6 +65,7 @@ model Product {
   description String   @default("")
   docPath     String
   epics       Epic[]
+  sprints     Sprint[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
@@ -97,6 +98,8 @@ model Feature {
 
 model Sprint {
   id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   name      String
   goal      String   @default("")
   startDate DateTime
@@ -105,6 +108,8 @@ model Sprint {
   tasks     Task[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([productId])
 }
 
 model Task {

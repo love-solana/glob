@@ -7,7 +7,10 @@ export async function GET(request: Request) {
     const productId = url.searchParams.get("productId")
     const summary = url.searchParams.get("summary") !== "false"
     const { limit, offset, q } = pageParams(url, 20, 50)
-    const sprints = await prisma.sprint.findMany({ orderBy: { startDate: "desc" } })
+    const sprints = await prisma.sprint.findMany({
+      where: productId ? { productId } : undefined,
+      orderBy: { startDate: "desc" },
+    })
 
     if (!summary) {
       const products = await prisma.product.findMany({

@@ -85,6 +85,7 @@ export type ProductCardDTO = {
 
 export type SprintDTO = {
   id: string
+  productId: string
   name: string
   goal: string
   startDate: string
@@ -221,6 +222,7 @@ export function productDTO(product: ProductWithTree): ProductDTO {
 export function sprintDTO(sprint: Sprint): SprintDTO {
   return {
     id: sprint.id,
+    productId: sprint.productId,
     name: sprint.name,
     goal: sprint.goal,
     startDate: iso(sprint.startDate),
@@ -322,6 +324,13 @@ export type ActivityDayDTO = {
   loggedMinutes: number
   humanCompleted: number
   agentCompleted: number
+  completionsByActor: Record<string, number>
+}
+
+export type ActorCompletionDTO = {
+  name: string
+  actorType: ActorKind
+  completed: number
 }
 
 export type ProfileStatsDTO = {
@@ -335,6 +344,7 @@ export type ProfileStatsDTO = {
   loggedMinutes: number
   humanCompleted: number
   agentCompleted: number
+  actorCompletions: ActorCompletionDTO[]
 }
 
 export function formatDuration(minutes: number | null) {

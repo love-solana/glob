@@ -21,6 +21,7 @@ export async function GET(
         const where = {
           sprintId: id,
           status,
+          feature: { epic: { productId: sprint.productId } },
           ...(q
             ? {
                 OR: [

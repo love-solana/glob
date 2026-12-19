@@ -71,7 +71,7 @@ export async function GET(request: Request) {
       prisma.feature.count({ where: { epic: { productId } } }),
       prisma.task.count({ where: { feature: { epic: { productId } } } }),
       prisma.task.count({ where: { sprintId: null, feature: { epic: { productId } } } }),
-      prisma.sprint.findMany({ orderBy: { startDate: "desc" } }),
+      prisma.sprint.findMany({ where: { productId }, orderBy: { startDate: "desc" } }),
     ])
 
     return Response.json({

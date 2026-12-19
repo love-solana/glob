@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma"
-import { actorKind, jsonError, type ActivityDayDTO, type ProfileStatsDTO } from "@/lib/scrum"
+import { actorKind, jsonError, type ActivityDayDTO, type ActorCompletionDTO, type ProfileStatsDTO } from "@/lib/scrum"
 
 function dayKey(value: Date) {
   const year = value.getFullYear()
@@ -18,6 +18,7 @@ function emptyDay(date: string): ActivityDayDTO {
     loggedMinutes: 0,
     humanCompleted: 0,
     agentCompleted: 0,
+    completionsByActor: {},
   }
 }
 
@@ -75,6 +76,7 @@ export async function GET(request: Request) {
     }
 
     const agentCounts = new Map<string, number>()
+    const actorCompletions = new Map<string, ActorCompletionDTO>()
     let completedTotal = 0
     let loggedMinutes = 0
     let humanCompleted = 0
@@ -96,6 +98,13 @@ export async function GET(request: Request) {
         bucket.completed += 1
         bucket.total += 1
         completedTotal += 1
+        bucket.completionsByActor[activity.actorName] = (bucket.completionsByActor[activity.actorName] ?? 0) + 1
+        const current = actorCompletions.get(activity.actorName)
+        actorCompletions.set(activity.actorName, {
+          name: activity.actorName,
+          actorType: agent ? "agent" : "human",
+          completed: (current?.completed ?? 0) + 1,
+        })
         if (agent) {
           bucket.agent += 1
           bucket.agentCompleted += 1
@@ -126,6 +135,9 @@ export async function GET(request: Request) {
       loggedMinutes,
       humanCompleted,
       agentCompleted,
+      actorCompletions: [...actorCompletions.values()].sort(
+        (left, right) => right.completed - left.completed || left.name.localeCompare(right.name),
+      ),
     }
 
     return Response.json({ days: dayList, profile })
