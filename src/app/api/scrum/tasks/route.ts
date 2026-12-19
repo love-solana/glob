@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { ensureSpecFile, taskDocPath } from "@/lib/docs-sync"
-import { isTaskStatus, jsonError, pageParams, readJson, requiredString, taskDTO } from "@/lib/scrum"
+import { isTaskStatus, jsonError, pageParams, parseActorType, readJson, requiredString, taskDTO } from "@/lib/scrum"
+import type { ActorType } from "@prisma/client"
 
 export async function GET(request: Request) {
   try {
@@ -105,14 +106,42 @@ export async function POST(request: Request) {
         ? body.docPath.trim()
         : taskDocPath(feature.docPath, orderIndex)
 
-    const task = await prisma.task.create({
-      data: {
-        featureId,
-        title,
-        orderIndex,
-        docPath,
-        sprintId: null,
-      },
+    let actorType: ActorType = "HUMAN"
+    if ("actorType" in body) {
+      const parsed = parseActorType(body.actorType)
+      if (!parsed) return jsonError("actorType must be human or agent")
+      actorType = parsed
+    }
+    const actorName =
+      typeof body.actorName === "string" && body.actorName.trim()
+        ? body.actorName.trim()
+        : actorType === "AGENT"
+          ? "Claude"
+          : "Human"
+
+    const task = await prisma.$transaction(async (tx) => {
+      const created = await tx.task.create({
+        data: {
+          featureId,
+          title,
+          orderIndex,
+          docPath,
+          sprintId: null,
+          actorType,
+          actorName,
+        },
+      })
+      await tx.taskActivity.create({
+        data: {
+          taskId: created.id,
+          kind: "CREATE",
+          fromStatus: null,
+          toStatus: "TODO",
+          actorType,
+          actorName,
+        },
+      })
+      return created
     })
     await ensureSpecFile(task.docPath, "task", task.title)
     return Response.json({ task: taskDTO(task) }, { status: 201 })

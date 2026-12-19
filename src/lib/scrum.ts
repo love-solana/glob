@@ -1,6 +1,8 @@
-import type { Epic, Feature, Product, Sprint, Task, TaskStatus } from "@prisma/client"
+import type { ActorType, Epic, Feature, Product, Sprint, Task, TaskActivity, TaskStatus } from "@prisma/client"
 
 export const TASK_STATUSES = ["TODO", "IN_PROGRESS", "REVIEW", "DONE"] as const
+export const ACTOR_TYPES = ["human", "agent"] as const
+export type ActorKind = (typeof ACTOR_TYPES)[number]
 
 export type TaskDTO = {
   id: string
@@ -16,8 +18,22 @@ export type TaskDTO = {
   reviewAt: string | null
   completedAt: string | null
   durationMinutes: number | null
+  actorType: ActorKind
+  actorName: string
   createdAt: string
   updatedAt: string
+}
+
+export type TaskActivityDTO = {
+  id: string
+  taskId: string
+  kind: string
+  fromStatus: TaskStatus | null
+  toStatus: TaskStatus | null
+  actorType: ActorKind
+  actorName: string
+  durationMinutes: number | null
+  timestamp: string
 }
 
 export type FeatureDTO = {
@@ -125,8 +141,34 @@ export function taskDTO(task: Task): TaskDTO {
     reviewAt: isoOrNull(task.reviewAt),
     completedAt: isoOrNull(task.completedAt),
     durationMinutes: taskDurationMinutes(task),
+    actorType: actorKind(task.actorType),
+    actorName: task.actorName,
     createdAt: iso(task.createdAt),
     updatedAt: iso(task.updatedAt),
+  }
+}
+
+export function actorKind(value: ActorType | string): ActorKind {
+  return value === "AGENT" || value === "agent" ? "agent" : "human"
+}
+
+export function parseActorType(value: unknown): ActorType | null {
+  if (value === "agent" || value === "AGENT") return "AGENT"
+  if (value === "human" || value === "HUMAN") return "HUMAN"
+  return null
+}
+
+export function activityDTO(activity: TaskActivity): TaskActivityDTO {
+  return {
+    id: activity.id,
+    taskId: activity.taskId,
+    kind: activity.kind,
+    fromStatus: activity.fromStatus,
+    toStatus: activity.toStatus,
+    actorType: actorKind(activity.actorType),
+    actorName: activity.actorName,
+    durationMinutes: activity.durationMinutes,
+    timestamp: iso(activity.createdAt),
   }
 }
 
@@ -238,6 +280,8 @@ export type EpicSummaryDTO = {
   taskCount: number
   doneCount: number
   backlogCount: number
+  statusCounts: Record<(typeof TASK_STATUSES)[number], number>
+  taskStatuses: Array<(typeof TASK_STATUSES)[number]>
 }
 
 export type FeatureSummaryDTO = {
@@ -266,6 +310,31 @@ export type TaskDetailDTO = TaskListItemDTO & {
   productName: string
   featureDocPath: string
   epicDocPath: string
+  activities: TaskActivityDTO[]
+}
+
+export type ActivityDayDTO = {
+  date: string
+  total: number
+  human: number
+  agent: number
+  completed: number
+  loggedMinutes: number
+  humanCompleted: number
+  agentCompleted: number
+}
+
+export type ProfileStatsDTO = {
+  joinedDays: number
+  createdAt: string
+  agentCount: number
+  longestAgent: string | null
+  longestStreak: number
+  currentStreak: number
+  completedTotal: number
+  loggedMinutes: number
+  humanCompleted: number
+  agentCompleted: number
 }
 
 export function formatDuration(minutes: number | null) {

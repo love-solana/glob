@@ -4,7 +4,8 @@
       "command": "npx",
       "args": ["tsx", "mcp/scrum-server.ts"],
       "env": {
-        "SCRUM_API_URL": "http://localhost:3000"
+        "SCRUM_API_URL": "http://localhost:3600",
+        "MCP_ACTOR_NAME": "Claude"
       }
     }
   }

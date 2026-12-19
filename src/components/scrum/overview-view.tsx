@@ -30,6 +30,9 @@ export function OverviewView({ productId }: { productId: string }) {
       .then(async (response) => {
         const payload = (await response.json()) as BacklogPageDTO & { error?: string }
         if (!response.ok) throw new Error(payload.error ?? "Could not load overview")
+        return payload
+      })
+      .then((payload) => {
         if (cancelled) return
         setPage(payload)
         setEpics(payload.epics)
@@ -46,7 +49,7 @@ export function OverviewView({ productId }: { productId: string }) {
   const activeSprint = page?.sprints.find((sprint) => sprint.isActive)
 
   return (
-    <div className="h-full overflow-auto px-4 py-6 sm:px-8">
+    <div className="quiet-scroll h-full overflow-auto px-4 py-6 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -100,7 +103,7 @@ export function OverviewView({ productId }: { productId: string }) {
                 <p className="mt-2 text-sm text-muted-foreground">
                   {epic.featureCount} features · {epic.doneCount}/{epic.taskCount} tasks
                 </p>
-                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/8">
+                <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/8">
                   <div className="h-full rounded-full" style={{ width: `${ratio}%`, background: color }} />
                 </div>
               </Link>

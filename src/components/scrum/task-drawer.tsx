@@ -1,18 +1,22 @@
 "use client"
 
 import Link from "next/link"
-import { X } from "lucide-react"
+import { Bot, User, X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
+import { ActorBadge } from "@/components/scrum/actor-badge"
 import { MarkdownView } from "@/components/notebook/renderers"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { actorPayload, writeActorPreference } from "@/lib/actor-client"
 import {
   TASK_STATUSES,
   epicColor,
   formatDuration,
+  type ActorKind,
   type SprintDTO,
+  type TaskActivityDTO,
   type TaskDetailDTO,
 } from "@/lib/scrum"
 
@@ -41,6 +45,7 @@ export function TaskDrawer({
   const [mode, setMode] = useState<"edit" | "preview">("preview")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [logMinutes, setLogMinutes] = useState("15")
 
   useEffect(() => {
     if (!taskId) return
@@ -85,7 +90,9 @@ export function TaskDrawer({
     const response = await fetch(`/api/scrum/tasks/${taskId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(
+        "status" in body || "logMinutes" in body || "actorType" in body ? { ...actorPayload(), ...body } : body,
+      ),
     })
     const payload = (await response.json()) as { error?: string }
     if (!response.ok) {
@@ -105,6 +112,13 @@ export function TaskDrawer({
   async function saveTitle() {
     if (!task || title.trim() === task.title) return
     await patch({ title: title.trim() })
+  }
+
+  async function assignActor(actorType: ActorKind) {
+    if (!task) return
+    const actorName = actorType === "agent" ? (task.actorType === "agent" ? task.actorName : "Grok") : "Human"
+    writeActorPreference({ actorType, actorName })
+    await patch({ actorType, actorName })
   }
 
   async function saveSpec() {
@@ -182,7 +196,7 @@ export function TaskDrawer({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="quiet-scroll min-h-0 flex-1 overflow-auto">
           {loading || !task ? (
             <p className="px-5 py-6 text-sm text-muted-foreground">Loading task…</p>
           ) : (
@@ -220,9 +234,53 @@ export function TaskDrawer({
                 </label>
                 <div>
                   <p className="text-[11px] tracking-[0.14em] text-muted-foreground uppercase">Time logged</p>
-                  <p className="mt-1.5 font-mono text-lg">{formatDuration(task.durationMinutes)}</p>
+                  <p className="mt-1.5 flex items-center gap-2 font-mono text-lg">
+                    <ActorBadge actorType={task.actorType} actorName={task.actorName} />
+                    {formatDuration(task.durationMinutes)}
+                  </p>
+                  <div className="mt-2 flex items-center gap-2">
+                    <Input
+                      value={logMinutes}
+                      onChange={(event) => setLogMinutes(event.target.value)}
+                      className="h-8 w-20"
+                      inputMode="numeric"
+                      aria-label="Minutes to log"
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        const minutes = Number(logMinutes)
+                        if (!Number.isFinite(minutes) || minutes < 1) {
+                          toast.error("Enter minutes to log")
+                          return
+                        }
+                        void patch({ logMinutes: Math.trunc(minutes) })
+                      }}
+                    >
+                      Log time
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex items-end justify-end gap-2">
+                <div>
+                  <p className="text-[11px] tracking-[0.14em] text-muted-foreground uppercase">Handled by</p>
+                  <div className="mt-1.5 flex gap-2">
+                    <ActorToggle
+                      active={task.actorType === "human"}
+                      label="Human"
+                      icon="human"
+                      onClick={() => void assignActor("human")}
+                    />
+                    <ActorToggle
+                      active={task.actorType === "agent"}
+                      label="Agent"
+                      icon="agent"
+                      onClick={() => void assignActor("agent")}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">{task.actorName}</p>
+                </div>
+                <div className="flex items-end justify-end gap-2 sm:col-span-2">
                   {activeSprint && task.sprintId !== activeSprint.id ? (
                     <Button size="sm" onClick={() => void patch({ sprintId: activeSprint.id })}>
                       Move to sprint
@@ -235,6 +293,8 @@ export function TaskDrawer({
                   ) : null}
                 </div>
               </div>
+
+              <ActivityTimeline activities={task.activities ?? []} />
 
               <div className="flex items-center gap-2 border-b border-border px-5 py-2">
                 <Button size="sm" variant={mode === "edit" ? "secondary" : "ghost"} onClick={() => setMode("edit")}>
@@ -274,4 +334,75 @@ export function TaskDrawer({
       </aside>
     </div>
   )
+}
+
+function ActorToggle({
+  active,
+  label,
+  icon,
+  onClick,
+}: {
+  active: boolean
+  label: string
+  icon: ActorKind
+  onClick: () => void
+}) {
+  const Icon = icon === "agent" ? Bot : User
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs ${
+        active ? "border-white/20 bg-white/[0.06] text-foreground" : "border-white/10 text-muted-foreground hover:border-white/20"
+      }`}
+    >
+      <Icon className="size-3.5" />
+      {label}
+    </button>
+  )
+}
+
+function ActivityTimeline({ activities }: { activities: TaskActivityDTO[] }) {
+  if (!activities.length) {
+    return (
+      <div className="border-b border-border px-5 py-4">
+        <p className="text-[11px] tracking-[0.14em] text-muted-foreground uppercase">Activity</p>
+        <p className="mt-2 text-sm text-muted-foreground">No status changes yet.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="border-b border-border px-5 py-4">
+      <p className="text-[11px] tracking-[0.14em] text-muted-foreground uppercase">Activity</p>
+      <ol className="mt-3 space-y-3">
+        {[...activities].reverse().map((activity) => (
+          <li key={activity.id} className="flex items-start gap-3">
+            <span className="mt-1 size-1.5 shrink-0 rounded-full bg-[#e08a4f]" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm">
+                {activityLabel(activity)}
+                <span className="text-muted-foreground"> · {activity.actorName}</span>
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{formatActivityTime(activity.timestamp)}</p>
+            </div>
+            <ActorBadge actorType={activity.actorType} actorName={activity.actorName} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+function activityLabel(activity: TaskActivityDTO) {
+  if (activity.kind === "TIME") return `Logged ${formatDuration(activity.durationMinutes)}`
+  if (activity.kind === "ASSIGN") return `Assigned to ${activity.actorType === "agent" ? "agent" : "human"}`
+  const from = activity.fromStatus ? STATUS_LABEL[activity.fromStatus] : "—"
+  const to = activity.toStatus ? STATUS_LABEL[activity.toStatus] : "—"
+  return `${from} → ${to}`
+}
+
+function formatActivityTime(value: string) {
+  const date = new Date(value)
+  return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 }

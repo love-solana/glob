@@ -3,9 +3,11 @@
 import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
+import { ActorBadge } from "@/components/scrum/actor-badge"
 import { CreateDialog, SprintEditDialog } from "@/components/scrum/scrum-dialogs"
 import { TaskDrawer } from "@/components/scrum/task-drawer"
 import { Button } from "@/components/ui/button"
+import { actorPayload } from "@/lib/actor-client"
 import {
   TASK_STATUSES,
   epicColor,
@@ -19,13 +21,6 @@ const STATUS_LABEL: Record<(typeof TASK_STATUSES)[number], string> = {
   IN_PROGRESS: "In progress",
   REVIEW: "Review",
   DONE: "Done",
-}
-
-const COLUMN_ACCENT: Record<(typeof TASK_STATUSES)[number], string> = {
-  TODO: "#a39c92",
-  IN_PROGRESS: "#e08a4f",
-  REVIEW: "#6aa8c9",
-  DONE: "#6fbf8a",
 }
 
 type Column = { status: (typeof TASK_STATUSES)[number]; total: number; tasks: BoardTaskDTO[] }
@@ -92,7 +87,7 @@ export function SprintView({ productId }: { productId: string }) {
     const response = await fetch(`/api/scrum/tasks/${taskId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, ...actorPayload() }),
     })
     const payload = (await response.json()) as { error?: string }
     if (!response.ok) {
@@ -174,7 +169,6 @@ export function SprintView({ productId }: { productId: string }) {
               <section
                 key={status}
                 className="flex h-full w-[min(86vw,320px)] shrink-0 snap-start flex-col rounded-2xl border border-white/10 bg-white/[0.025] lg:w-auto lg:min-w-0 lg:flex-1"
-                style={{ borderTopColor: COLUMN_ACCENT[status], borderTopWidth: 2 }}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => {
                   event.preventDefault()
@@ -186,7 +180,7 @@ export function SprintView({ productId }: { productId: string }) {
                   <h3 className="text-sm font-medium">{STATUS_LABEL[status]}</h3>
                   <span className="text-xs text-muted-foreground">{column?.total ?? 0}</span>
                 </div>
-                <div className="min-h-0 flex-1 space-y-2 overflow-auto px-3 pb-3">
+                <div className="quiet-scroll min-h-0 flex-1 space-y-2 overflow-auto px-3 pb-3">
                   {tasks.map((task) => {
                     const color = epicColor(task.epicId)
                     return (
@@ -208,7 +202,10 @@ export function SprintView({ productId }: { productId: string }) {
                           >
                             {task.epicTitle}
                           </span>
-                          <span className="font-mono text-[11px] text-muted-foreground">{formatDuration(task.durationMinutes)}</span>
+                          <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+                            <ActorBadge actorType={task.actorType} actorName={task.actorName} />
+                            {formatDuration(task.durationMinutes)}
+                          </span>
                         </div>
                       </button>
                     )

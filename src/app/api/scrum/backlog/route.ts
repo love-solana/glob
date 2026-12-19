@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
-import { jsonError, pageParams, sprintDTO, type EpicSummaryDTO } from "@/lib/scrum"
+import { jsonError, pageParams, sprintDTO, TASK_STATUSES, type EpicSummaryDTO } from "@/lib/scrum"
+import type { TaskStatus } from "@prisma/client"
 
 function summarizeEpic(epic: {
   id: string
@@ -7,9 +8,11 @@ function summarizeEpic(epic: {
   title: string
   orderIndex: number
   docPath: string
-  features: Array<{ tasks: Array<{ status: string; sprintId: string | null }> }>
+  features: Array<{ tasks: Array<{ status: TaskStatus; sprintId: string | null }> }>
 }): EpicSummaryDTO {
   const tasks = epic.features.flatMap((feature) => feature.tasks)
+  const statusCounts = Object.fromEntries(TASK_STATUSES.map((status) => [status, 0])) as EpicSummaryDTO["statusCounts"]
+  for (const task of tasks) statusCounts[task.status] += 1
   return {
     id: epic.id,
     productId: epic.productId,
@@ -18,8 +21,10 @@ function summarizeEpic(epic: {
     docPath: epic.docPath,
     featureCount: epic.features.length,
     taskCount: tasks.length,
-    doneCount: tasks.filter((task) => task.status === "DONE").length,
+    doneCount: statusCounts.DONE,
     backlogCount: tasks.filter((task) => task.sprintId === null).length,
+    statusCounts,
+    taskStatuses: tasks.slice(0, 48).map((task) => task.status),
   }
 }
 

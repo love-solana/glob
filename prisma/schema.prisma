@@ -54,6 +54,11 @@ enum TaskStatus {
   DONE
 }
 
+enum ActorType {
+  HUMAN
+  AGENT
+}
+
 model Product {
   id          String   @id @default(cuid())
   name        String
@@ -117,6 +122,25 @@ model Task {
   startedAt          DateTime?
   reviewAt           DateTime?
   completedAt        DateTime?
+  actorType          ActorType  @default(HUMAN)
+  actorName          String     @default("Human")
+  activities         TaskActivity[]
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
+}
+
+model TaskActivity {
+  id              String      @id @default(cuid())
+  taskId          String
+  task            Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  kind            String
+  fromStatus      TaskStatus?
+  toStatus        TaskStatus?
+  actorType       ActorType
+  actorName       String
+  durationMinutes Int?
+  createdAt       DateTime    @default(now())
+
+  @@index([taskId])
+  @@index([createdAt])
 }

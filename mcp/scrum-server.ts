@@ -6,7 +6,12 @@ const TASK_STATUSES = ["TODO", "IN_PROGRESS", "REVIEW", "DONE"] as const
 const ITEM_KINDS = ["epic", "feature", "task"] as const
 
 function apiBase() {
-  return (process.env.SCRUM_API_URL || "http://localhost:3000").replace(/\/$/, "")
+  return (process.env.SCRUM_API_URL || "http://localhost:3600").replace(/\/$/, "")
+}
+
+function agentActor(actorName?: string) {
+  const name = actorName?.trim() || process.env.MCP_ACTOR_NAME?.trim() || "Claude"
+  return { actorType: "AGENT" as const, actorName: name }
 }
 
 async function api(path: string, init?: RequestInit) {
@@ -56,7 +61,7 @@ function itemPath(kind: (typeof ITEM_KINDS)[number], id: string) {
 
 const server = new McpServer({
   name: "glob-scrum",
-  version: "1.2.0",
+  version: "1.3.1",
 })
 
 server.registerTool(
@@ -241,19 +246,20 @@ server.registerTool(
   "create_task",
   {
     description:
-      "Create a Task under a Feature. New tasks start in the Product Backlog with sprintId null. This also creates the Task Markdown spec file.",
+      "Create a Task under a Feature. New tasks start in the Product Backlog with sprintId null. This also creates the Task Markdown spec file. Records the caller as an AGENT; pass actorName to identify the agent.",
     inputSchema: {
       featureId: z.string().describe("Parent feature id"),
       title: z.string().describe("Task title"),
       orderIndex: z.number().int().optional().describe("Optional sort order"),
+      actorName: z.string().optional().describe('Agent name to record, for example "Claude Code". Defaults to MCP_ACTOR_NAME or Claude.'),
     },
   },
-  async ({ featureId, title, orderIndex }) => {
+  async ({ featureId, title, orderIndex, actorName }) => {
     try {
       return ok(
         await api("/api/scrum/tasks", {
           method: "POST",
-          body: JSON.stringify({ featureId, title, orderIndex }),
+          body: JSON.stringify({ featureId, title, orderIndex, ...agentActor(actorName) }),
         }),
       )
     } catch (error) {
@@ -266,21 +272,64 @@ server.registerTool(
   "assign_task_to_sprint",
   {
     description:
-      "Move a Task into a Sprint backlog, or return it to the Product Backlog. Only Tasks can enter a Sprint.",
+      "Move a Task into a Sprint backlog, or return it to the Product Backlog. Only Tasks can enter a Sprint. Records the caller as an AGENT; pass actorName to identify the agent.",
     inputSchema: {
       taskId: z.string().describe("Task id"),
       sprintId: z
         .string()
         .nullable()
         .describe("Sprint id to assign, or null to return the task to the Product Backlog"),
+      actorName: z.string().optional().describe('Agent name to record, for example "Claude Desktop". Defaults to MCP_ACTOR_NAME or Claude.'),
     },
   },
-  async ({ taskId, sprintId }) => {
+  async ({ taskId, sprintId, actorName }) => {
     try {
       return ok(
         await api(`/api/scrum/tasks/${encodeURIComponent(taskId)}`, {
           method: "PATCH",
-          body: JSON.stringify({ sprintId }),
+          body: JSON.stringify({ sprintId, ...agentActor(actorName) }),
+        }),
+      )
+    } catch (error) {
+      return fail(error)
+    }
+  },
+)
+
+server.registerTool(
+  "get_task",
+  {
+    description:
+      "Fetch one Task by id, including actorType, actorName, lifecycle timestamps, and the activity timeline.",
+    inputSchema: {
+      taskId: z.string().describe("Task id"),
+    },
+  },
+  async ({ taskId }) => {
+    try {
+      return ok(await api(`/api/scrum/tasks/${encodeURIComponent(taskId)}`))
+    } catch (error) {
+      return fail(error)
+    }
+  },
+)
+
+server.registerTool(
+  "update_task_actor",
+  {
+    description:
+      "Correct a Task actor after a mistaken attribution. MCP calls record AGENT by default; pass actorName to set the agent name.",
+    inputSchema: {
+      taskId: z.string().describe("Task id"),
+      actorName: z.string().optional().describe('Agent name to record, for example "Claude". Defaults to MCP_ACTOR_NAME or Claude.'),
+    },
+  },
+  async ({ taskId, actorName }) => {
+    try {
+      return ok(
+        await api(`/api/scrum/tasks/${encodeURIComponent(taskId)}`, {
+          method: "PATCH",
+          body: JSON.stringify(agentActor(actorName)),
         }),
       )
     } catch (error) {
@@ -308,18 +357,20 @@ server.registerTool(
 server.registerTool(
   "update_task_status",
   {
-    description: "Update a Task status to TODO, IN_PROGRESS, REVIEW, or DONE.",
+    description:
+      "Update a Task status to TODO, IN_PROGRESS, REVIEW, or DONE. Records the caller as an AGENT; pass actorName to identify the agent.",
     inputSchema: {
       taskId: z.string().describe("Task id"),
       status: z.enum(TASK_STATUSES).describe("New task status"),
+      actorName: z.string().optional().describe('Agent name to record, for example "Claude Code". Defaults to MCP_ACTOR_NAME or Claude.'),
     },
   },
-  async ({ taskId, status }) => {
+  async ({ taskId, status, actorName }) => {
     try {
       return ok(
         await api(`/api/scrum/tasks/${encodeURIComponent(taskId)}`, {
           method: "PATCH",
-          body: JSON.stringify({ status }),
+          body: JSON.stringify({ status, ...agentActor(actorName) }),
         }),
       )
     } catch (error) {

@@ -89,7 +89,7 @@ export function EpicView({ epicId }: { epicId: string }) {
   const ratio = data?.taskCount ? Math.round((data.doneCount / data.taskCount) * 100) : 0
 
   return (
-    <div className="h-full overflow-auto px-4 py-6 sm:px-8">
+    <div className="quiet-scroll h-full overflow-auto px-4 py-6 sm:px-8">
       <div className="mx-auto max-w-4xl">
         {data ? (
           <>

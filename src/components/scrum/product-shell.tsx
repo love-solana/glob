@@ -19,6 +19,7 @@ export function ProductShell({
     { href: `/scrum/${productId}`, label: "Overview", match: (path: string) => path === `/scrum/${productId}` },
     { href: `/scrum/${productId}/backlog`, label: "Backlog", match: (path: string) => path.startsWith(`/scrum/${productId}/backlog`) },
     { href: `/scrum/${productId}/sprint`, label: "Sprint", match: (path: string) => path.startsWith(`/scrum/${productId}/sprint`) },
+    { href: `/scrum/${productId}/profile`, label: "Profile", match: (path: string) => path.startsWith(`/scrum/${productId}/profile`) },
   ]
 
   return (

@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { TaskDrawer } from "@/components/scrum/task-drawer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { actorPayload } from "@/lib/actor-client"
 import {
   TASK_STATUSES,
   epicColor,
@@ -113,7 +114,7 @@ export function BacklogView({ productId }: { productId: string }) {
     const response = await fetch(`/api/scrum/tasks/${taskId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sprintId: activeSprint.id }),
+      body: JSON.stringify({ sprintId: activeSprint.id, ...actorPayload() }),
     })
     const payload = (await response.json()) as { error?: string }
     if (!response.ok) {
@@ -177,7 +178,7 @@ export function BacklogView({ productId }: { productId: string }) {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="quiet-scroll min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse text-left text-sm md:min-w-[720px]">
           <thead className="sticky top-0 z-10 bg-[#14161c] text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
             <tr className="border-b border-white/8">

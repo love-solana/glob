@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { removeSpecFile } from "@/lib/docs-sync"
-import { isTaskStatus, jsonError, readJson, taskDTO } from "@/lib/scrum"
-import type { TaskStatus } from "@prisma/client"
+import { activityDTO, isTaskStatus, jsonError, parseActorType, readJson, taskDTO } from "@/lib/scrum"
+import type { ActorType, TaskStatus } from "@prisma/client"
 
 export async function GET(
   _request: Request,
@@ -28,6 +28,7 @@ export async function GET(
             },
           },
         },
+        activities: { orderBy: { createdAt: "asc" } },
       },
     })
     if (!task) return jsonError("Task not found", 404)
@@ -43,6 +44,7 @@ export async function GET(
         productId: task.feature.epic.productId,
         productName: task.feature.epic.product.name,
         sprintName: task.sprint?.name ?? null,
+        activities: task.activities.map(activityDTO),
       },
     })
   } catch (error) {
@@ -67,11 +69,24 @@ export async function PATCH(
       sprintId?: string | null
       title?: string
       isHidden?: boolean
+      actorType?: ActorType
+      actorName?: string
       assignedToSprintAt?: Date | null
       startedAt?: Date | null
       reviewAt?: Date | null
       completedAt?: Date | null
     } = {}
+
+    const actorType = parseActorType(body.actorType) ?? existing.actorType
+    const actorName =
+      typeof body.actorName === "string" && body.actorName.trim() ? body.actorName.trim() : existing.actorName
+    if ("actorType" in body || "actorName" in body) {
+      data.actorType = actorType
+      data.actorName = actorName
+    }
+
+    const logMinutes =
+      typeof body.logMinutes === "number" && Number.isFinite(body.logMinutes) ? Math.max(1, Math.trunc(body.logMinutes)) : null
 
     if ("status" in body) {
       if (!isTaskStatus(body.status)) {
@@ -107,7 +122,7 @@ export async function PATCH(
       }
     }
 
-    if (Object.keys(data).length === 0) {
+    if (Object.keys(data).length === 0 && logMinutes == null) {
       return jsonError("No updatable fields provided")
     }
 
@@ -138,7 +153,52 @@ export async function PATCH(
       }
     }
 
-    const task = await prisma.task.update({ where: { id }, data })
+    const task = await prisma.$transaction(async (tx) => {
+      const updated =
+        Object.keys(data).length > 0 ? await tx.task.update({ where: { id }, data }) : existing
+
+      if (data.status && data.status !== existing.status) {
+        await tx.taskActivity.create({
+          data: {
+            taskId: id,
+            kind: "STATUS",
+            fromStatus: existing.status,
+            toStatus: data.status,
+            actorType,
+            actorName,
+          },
+        })
+      }
+
+      if (("actorType" in body || "actorName" in body) && (actorType !== existing.actorType || actorName !== existing.actorName)) {
+        await tx.taskActivity.create({
+          data: {
+            taskId: id,
+            kind: "ASSIGN",
+            fromStatus: existing.status,
+            toStatus: data.status ?? existing.status,
+            actorType,
+            actorName,
+          },
+        })
+      }
+
+      if (logMinutes != null) {
+        await tx.taskActivity.create({
+          data: {
+            taskId: id,
+            kind: "TIME",
+            fromStatus: existing.status,
+            toStatus: data.status ?? existing.status,
+            actorType,
+            actorName,
+            durationMinutes: logMinutes,
+          },
+        })
+      }
+
+      return updated
+    })
     return Response.json({ task: taskDTO(task) })
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to update task"
