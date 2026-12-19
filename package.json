@@ -7,13 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:setup": "prisma db push && prisma db seed"
+    "db:setup": "prisma db push && prisma db seed",
+    "mcp:scrum": "tsx mcp/scrum-server.ts"
   },
   "prisma": {
     "seed": "node prisma/seed.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@prisma/client": "^6.19.3",
     "@xyflow/react": "^13.1.0",
     "class-variance-authority": "^0.7.1",
@@ -47,6 +49,7 @@
     "eslint-config-next": "16.5.3",
     "prisma": "^6.19.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   },
   "allowScripts": {

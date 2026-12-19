@@ -27,7 +27,7 @@ export function ScrumHome({ products }: { products: ProductCardDTO[] }) {
           </div>
           <h1 className="mt-3 font-serif text-5xl tracking-tight sm:text-6xl">Products</h1>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
-            Define a product, then open it to grow the epic tree, pull tasks into a sprint, and keep every spec in Markdown first.
+            Open a product to review the roadmap, plan the backlog, and execute the active sprint.
           </p>
         </div>
         <div className="flex items-center gap-2">

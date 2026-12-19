@@ -119,12 +119,12 @@ export function SpecDrawer({
             <Textarea
               value={content}
               onChange={(event) => setContent(event.target.value)}
-              className="min-h-[calc(100dvh-220px)] font-mono text-[13px] leading-relaxed"
+              className="spec-edit min-h-[calc(100dvh-220px)] border-white/10 bg-[#101114] font-mono text-[13px] leading-relaxed text-[#f4efe6]"
               dir="auto"
               aria-label="Markdown spec"
             />
           ) : (
-            <div className="rounded-2xl bg-paper px-5 py-4 text-paper-ink">
+            <div className="spec-preview rounded-2xl border border-white/10 bg-[#101114] px-5 py-4">
               <MarkdownView content={content} title={target.title} />
             </div>
           )}

@@ -1,16 +1,5 @@
-import type {
-  Epic,
-  EpicStatus,
-  Feature,
-  FeatureStatus,
-  Product,
-  Sprint,
-  Task,
-  TaskStatus,
-} from "@prisma/client"
+import type { Epic, Feature, Product, Sprint, Task, TaskStatus } from "@prisma/client"
 
-export const EPIC_STATUSES = ["BACKLOG", "IN_PROGRESS", "DONE"] as const
-export const FEATURE_STATUSES = ["BACKLOG", "IN_PROGRESS", "DONE"] as const
 export const TASK_STATUSES = ["TODO", "IN_PROGRESS", "REVIEW", "DONE"] as const
 
 export type TaskDTO = {
@@ -20,7 +9,13 @@ export type TaskDTO = {
   title: string
   status: TaskStatus
   orderIndex: number
+  isHidden: boolean
   docPath: string
+  assignedToSprintAt: string | null
+  startedAt: string | null
+  reviewAt: string | null
+  completedAt: string | null
+  durationMinutes: number | null
   createdAt: string
   updatedAt: string
 }
@@ -30,7 +25,7 @@ export type FeatureDTO = {
   epicId: string
   title: string
   priority: number
-  status: FeatureStatus
+  isHidden: boolean
   docPath: string
   createdAt: string
   updatedAt: string
@@ -41,8 +36,8 @@ export type EpicDTO = {
   id: string
   productId: string
   title: string
-  status: EpicStatus
   orderIndex: number
+  isHidden: boolean
   docPath: string
   createdAt: string
   updatedAt: string
@@ -105,6 +100,16 @@ export function iso(value: Date) {
   return value.toISOString()
 }
 
+export function isoOrNull(value: Date | null) {
+  return value ? value.toISOString() : null
+}
+
+export function taskDurationMinutes(task: Pick<Task, "startedAt" | "completedAt">) {
+  if (!task.startedAt) return null
+  const end = task.completedAt ?? new Date()
+  return Math.max(0, Math.round((end.getTime() - task.startedAt.getTime()) / 60000))
+}
+
 export function taskDTO(task: Task): TaskDTO {
   return {
     id: task.id,
@@ -113,7 +118,13 @@ export function taskDTO(task: Task): TaskDTO {
     title: task.title,
     status: task.status,
     orderIndex: task.orderIndex,
+    isHidden: task.isHidden,
     docPath: task.docPath,
+    assignedToSprintAt: isoOrNull(task.assignedToSprintAt),
+    startedAt: isoOrNull(task.startedAt),
+    reviewAt: isoOrNull(task.reviewAt),
+    completedAt: isoOrNull(task.completedAt),
+    durationMinutes: taskDurationMinutes(task),
     createdAt: iso(task.createdAt),
     updatedAt: iso(task.updatedAt),
   }
@@ -125,7 +136,7 @@ export function featureDTO(feature: Feature & { tasks: Task[] }): FeatureDTO {
     epicId: feature.epicId,
     title: feature.title,
     priority: feature.priority,
-    status: feature.status,
+    isHidden: feature.isHidden,
     docPath: feature.docPath,
     createdAt: iso(feature.createdAt),
     updatedAt: iso(feature.updatedAt),
@@ -140,8 +151,8 @@ export function epicDTO(epic: Epic & { features: (Feature & { tasks: Task[] })[]
     id: epic.id,
     productId: epic.productId,
     title: epic.title,
-    status: epic.status,
     orderIndex: epic.orderIndex,
+    isHidden: epic.isHidden,
     docPath: epic.docPath,
     createdAt: iso(epic.createdAt),
     updatedAt: iso(epic.updatedAt),
@@ -216,3 +227,90 @@ export const productTreeInclude = {
     },
   },
 } as const
+
+export type EpicSummaryDTO = {
+  id: string
+  productId: string
+  title: string
+  orderIndex: number
+  docPath: string
+  featureCount: number
+  taskCount: number
+  doneCount: number
+  backlogCount: number
+}
+
+export type FeatureSummaryDTO = {
+  id: string
+  epicId: string
+  title: string
+  priority: number
+  docPath: string
+  taskCount: number
+  doneCount: number
+  backlogCount: number
+}
+
+export type BoardTaskDTO = TaskDTO & {
+  featureTitle: string
+  epicTitle: string
+  epicId: string
+}
+
+export type TaskListItemDTO = BoardTaskDTO & {
+  productId: string
+  sprintName: string | null
+}
+
+export type TaskDetailDTO = TaskListItemDTO & {
+  productName: string
+  featureDocPath: string
+  epicDocPath: string
+}
+
+export function formatDuration(minutes: number | null) {
+  if (minutes == null) return "—"
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return rest ? `${hours}h ${rest}m` : `${hours}h`
+}
+
+const EPIC_COLORS = ["#e08a4f", "#6aa8c9", "#6fbf8a", "#c9a36a", "#b48ad4", "#d47a8a", "#7aa0d4"]
+
+export function epicColor(id: string) {
+  let hash = 0
+  for (let index = 0; index < id.length; index += 1) {
+    hash = (hash * 31 + id.charCodeAt(index)) >>> 0
+  }
+  return EPIC_COLORS[hash % EPIC_COLORS.length]
+}
+
+export type BacklogPageDTO = {
+  product: {
+    id: string
+    name: string
+    description: string
+    docPath: string
+  }
+  totals: {
+    epics: number
+    features: number
+    tasks: number
+    backlogTasks: number
+  }
+  epics: EpicSummaryDTO[]
+  total: number
+  limit: number
+  offset: number
+  sprints: SprintDTO[]
+}
+
+export function pageParams(url: URL, fallbackLimit = 20, maxLimit = 100) {
+  const rawLimit = Number(url.searchParams.get("limit") ?? fallbackLimit)
+  const rawOffset = Number(url.searchParams.get("offset") ?? 0)
+  const limit = Math.min(maxLimit, Math.max(1, Number.isFinite(rawLimit) ? Math.trunc(rawLimit) : fallbackLimit))
+  const offset = Math.max(0, Number.isFinite(rawOffset) ? Math.trunc(rawOffset) : 0)
+  const q = (url.searchParams.get("q") ?? "").trim()
+  return { limit, offset, q }
+}

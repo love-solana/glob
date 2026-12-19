@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile, access } from "fs/promises"
+import { mkdir, readFile, writeFile, access, rm } from "fs/promises"
 import path from "path"
 
 const DOCS_PREFIX = "docs/"
@@ -153,4 +153,25 @@ export async function writeSpec(docPath: string, content: string) {
   await mkdir(path.dirname(absolute), { recursive: true })
   await writeFile(absolute, content, "utf8")
   return { docPath: `/${relative}`, content }
+}
+
+function assertInsideDocs(target: string) {
+  const docsRoot = path.resolve(projectRoot(), "docs")
+  const relative = path.relative(docsRoot, target)
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error("Refusing to delete outside the docs directory")
+  }
+}
+
+export async function removeSpecFile(docPath: string) {
+  const { absolute } = resolveDocPath(docPath)
+  assertInsideDocs(absolute)
+  await rm(absolute, { force: true })
+}
+
+export async function removeSpecDirectory(docPath: string) {
+  const { absolute } = resolveDocPath(docPath)
+  const directory = path.dirname(absolute)
+  assertInsideDocs(directory)
+  await rm(directory, { recursive: true, force: true })
 }

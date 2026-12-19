@@ -89,6 +89,32 @@ body {
     #101114;
 }
 
+.board-scroll {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(244, 239, 230, 0.22) transparent;
+}
+
+.board-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.board-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(244, 239, 230, 0.22);
+}
+
+@media (hover: hover) and (min-width: 1024px) {
+  .group .row-actions {
+    display: none;
+  }
+
+  .group:hover .row-actions,
+  .group:focus-within .row-actions {
+    display: flex;
+  }
+}
+
 .react-flow {
   color-scheme: dark;
   --xy-background-color: transparent;
@@ -311,6 +337,48 @@ body {
 
 .note-body input[type="checkbox"] {
   accent-color: #e08a4f;
+}
+
+.spec-edit {
+  color: #f4efe6;
+  background: #101114;
+  caret-color: #e08a4f;
+}
+
+.spec-preview {
+  color: var(--foreground);
+  background: #101114;
+}
+
+.spec-preview .note-body {
+  color: #f4efe6;
+}
+
+.spec-preview .note-body a {
+  color: #e08a4f;
+}
+
+.spec-preview .note-body blockquote {
+  color: #a39c92;
+}
+
+.spec-preview .note-body hr,
+.spec-preview .note-body th,
+.spec-preview .note-body td {
+  border-color: rgba(244, 239, 230, 0.12);
+}
+
+.spec-preview .note-body :not(pre) > code {
+  background: rgba(244, 239, 230, 0.08);
+  color: #f4efe6;
+}
+
+.spec-preview .note-body th {
+  color: #a39c92;
+}
+
+.spec-preview .note-body pre {
+  background: #1c1f27;
 }
 
 @media (display-mode: window-controls-overlay) {

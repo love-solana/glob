@@ -52,13 +52,11 @@ export async function GET() {
         epic: {
           id: epic.id,
           title: epic.title,
-          status: epic.status,
           docPath: epic.docPath,
         },
         feature: {
           id: feature.id,
           title: feature.title,
-          status: feature.status,
           docPath: feature.docPath,
         },
       },

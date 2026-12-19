@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { connection } from "next/server"
 import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { ScrumBoard } from "@/components/scrum/scrum-board"
+import { OverviewView } from "@/components/scrum/overview-view"
 
 export async function generateMetadata({
   params,
@@ -20,19 +20,19 @@ export async function generateMetadata({
 
 export default function ScrumProductPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<div className="field h-dvh" />}>
-      <ProductScreen params={params} />
+    <Suspense fallback={<div className="h-full" />}>
+      <OverviewScreen params={params} />
     </Suspense>
   )
 }
 
-async function ProductScreen({ params }: { params: Promise<{ id: string }> }) {
+async function OverviewScreen({ params }: { params: Promise<{ id: string }> }) {
   await connection()
   const { id } = await params
   const product = await prisma.product.findUnique({
     where: { id },
-    select: { id: true, name: true },
+    select: { id: true },
   })
   if (!product) notFound()
-  return <ScrumBoard productId={product.id} productName={product.name} />
+  return <OverviewView productId={product.id} />
 }

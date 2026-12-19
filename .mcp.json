@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "scrum": {
+      "command": "npx",
+      "args": ["tsx", "mcp/scrum-server.ts"],
+      "env": {
+        "SCRUM_API_URL": "http://localhost:3000"
+      }
+    }
+  }
+}
