@@ -46,3 +46,84 @@ model Link {
 
   @@unique([sourceId, targetId])
 }
+
+enum EpicStatus {
+  BACKLOG
+  IN_PROGRESS
+  DONE
+}
+
+enum FeatureStatus {
+  BACKLOG
+  IN_PROGRESS
+  DONE
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("")
+  docPath     String
+  epics       Epic[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Epic {
+  id         String     @id @default(cuid())
+  productId  String
+  product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  title      String
+  status     EpicStatus @default(BACKLOG)
+  orderIndex Int        @default(0)
+  docPath    String
+  features   Feature[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model Feature {
+  id        String        @id @default(cuid())
+  epicId    String
+  epic      Epic          @relation(fields: [epicId], references: [id], onDelete: Cascade)
+  title     String
+  priority  Int           @default(0)
+  status    FeatureStatus @default(BACKLOG)
+  docPath   String
+  tasks     Task[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Sprint {
+  id        String   @id @default(cuid())
+  name      String
+  goal      String   @default("")
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean  @default(false)
+  tasks     Task[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Task {
+  id         String     @id @default(cuid())
+  featureId  String
+  feature    Feature    @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  sprintId   String?
+  sprint     Sprint?    @relation(fields: [sprintId], references: [id], onDelete: SetNull)
+  title      String
+  status     TaskStatus @default(TODO)
+  orderIndex Int        @default(0)
+  docPath    String
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}

@@ -2,6 +2,7 @@
 
 import { Menu } from "@base-ui/react/menu"
 import { MoreHorizontal, Plus } from "lucide-react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -37,6 +38,12 @@ export function ProjectGallery({ projects }: { projects: ProjectCard[] }) {
         </div>
         <div className="flex items-center gap-2">
           <InstallButton />
+          <Link
+            href="/scrum"
+            className="inline-flex h-8 items-center rounded-lg border border-border px-2.5 text-sm hover:bg-muted"
+          >
+            Scrum
+          </Link>
           <Button onClick={() => setCreating(true)}>
             <Plus className="size-4" />
             New project
